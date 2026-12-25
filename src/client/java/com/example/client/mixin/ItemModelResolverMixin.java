@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -30,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(ItemModelResolver.class)
@@ -169,8 +171,11 @@ public class ItemModelResolverMixin {
 
     private void remapLayer(ItemStackRenderState.LayerRenderState layer, TextureAtlas atlas, String targetNamespace) {
         LayerRenderStateAccessor layerAccessor = (LayerRenderStateAccessor) (Object) layer;
-        List<BakedQuad> quads = layerAccessor.getQuads();
-        if (quads == null || quads.isEmpty()) return;
+        ItemQuads itemQuads = layerAccessor.getQuads();
+        if (itemQuads == null || itemQuads.isEmpty()) return;
+
+        List<BakedQuad> quads = new ArrayList<>(itemQuads.all());
+        boolean changed = false;
 
         for (int i = 0; i < quads.size(); i++) {
             BakedQuad quad = quads.get(i);
@@ -186,6 +191,11 @@ public class ItemModelResolverMixin {
             if (customSprite == null || customSprite == atlas.missingSprite()) continue;
 
             quads.set(i, remapQuad(quad, originalSprite, customSprite));
+            changed = true;
+        }
+
+        if (changed) {
+            layer.setQuads(ItemQuads.split(quads));
         }
     }
 
@@ -244,8 +254,10 @@ public class ItemModelResolverMixin {
                 target,
                 ChunkSectionLayer.CUTOUT,
                 Sheets.cutoutItemSheet(),
+                oldInfo.itemGlintRenderType(),
+                oldInfo.itemGlintSpecialRenderType(),
                 oldInfo.tintIndex(),
-                oldInfo.shade(),
+                oldInfo.shadeDirectionOverride(),
                 oldInfo.lightEmission()
         );
 

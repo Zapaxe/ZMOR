@@ -25,7 +25,8 @@ public class VanillaItemSpriteSource implements SpriteSource {
 
     @Override
     public void run(ResourceManager resourceManager, Output output) {
-        VanillaPackResources vanillaPack = Minecraft.getInstance().getVanillaPackResources();
+        VanillaPackResources vanilla = Minecraft.getInstance().getVanillaPackResources();
+        PackResources vanillaPack = vanilla != null ? vanilla.fullResources() : null;
         if (vanillaPack != null) {
             vanillaPack.listResources(PackType.CLIENT_RESOURCES, "minecraft", "textures/item",
                 (id, supplier) -> {
@@ -83,7 +84,8 @@ public class VanillaItemSpriteSource implements SpriteSource {
 
         String targetId = ModConfig.baseResourcePackId;
         if ("vanilla".equals(targetId) || targetId == null) {
-            return client.getVanillaPackResources();
+            VanillaPackResources vanilla = client.getVanillaPackResources();
+            return vanilla != null ? vanilla.fullResources() : null;
         }
 
         if (resourceManager instanceof MultiPackResourceManager multiPackManager) {
@@ -96,7 +98,8 @@ public class VanillaItemSpriteSource implements SpriteSource {
                 }
             }
         }
-        return client.getVanillaPackResources();
+        VanillaPackResources vanilla = client.getVanillaPackResources();
+        return vanilla != null ? vanilla.fullResources() : null;
     }
 
     @Override

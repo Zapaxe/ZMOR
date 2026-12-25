@@ -29,8 +29,10 @@ import java.util.UUID;
 @Mixin(EquipmentLayerRenderer.class)
 public class EquipmentRendererMixin {
 
+    private static final String RENDER_LAYERS = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V";
+
     @Redirect(
-            method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+            method = RENDER_LAYERS,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"
@@ -50,6 +52,35 @@ public class EquipmentRendererMixin {
             int overlay,
             int color
     ) {
+        return RenderTypes.armorCutoutNoCull(zmor$resolveArmorTexture(textureId, layerType, state, stack));
+    }
+
+    @Redirect(
+            method = RENDER_LAYERS,
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCullGlint(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"
+            )
+    )
+    private <S> RenderType redirectArmorCutoutGlint(
+            Identifier textureId,
+            EquipmentClientInfo.LayerType layerType,
+            ResourceKey<EquipmentAsset> equipmentAssetKey,
+            Model<? super S> model,
+            S state,
+            ItemStack stack,
+            PoseStack matrices,
+            SubmitNodeCollector renderCommandQueue,
+            int light,
+            Identifier playerTexture,
+            int overlay,
+            int color
+    ) {
+        return RenderTypes.armorCutoutNoCullGlint(zmor$resolveArmorTexture(textureId, layerType, state, stack));
+    }
+
+    @Unique
+    private Identifier zmor$resolveArmorTexture(Identifier textureId, EquipmentClientInfo.LayerType layerType, Object state, ItemStack stack) {
         boolean isLocalPlayer = false;
         boolean isOtherPlayer = false;
         Minecraft client = Minecraft.getInstance();
@@ -87,8 +118,7 @@ public class EquipmentRendererMixin {
 
         // 1. LOCAL PLAYER RENDERING
         if (isLocalPlayer) {
-            textureId = zmor$resolveEffectiveTexture(textureId, perItemPack);
-            return RenderTypes.armorCutoutNoCull(textureId);
+            return zmor$resolveEffectiveTexture(textureId, perItemPack);
         }
 
         // 2. OTHER PLAYERS RENDERING
@@ -97,7 +127,7 @@ public class EquipmentRendererMixin {
             if (ModConfig.syncPeerTextures && peerUuid != null) {
                 Identifier remoteTexture = RemoteTextureManager.getRemoteTextureForItem(peerUuid, itemStrId, textureId.getPath(), layerType);
                 if (remoteTexture != null) {
-                    return RenderTypes.armorCutoutNoCull(remoteTexture);
+                    return remoteTexture;
                 }
             }
 
@@ -108,11 +138,9 @@ public class EquipmentRendererMixin {
             }
 
             if (!useCustom) {
-                textureId = Identifier.fromNamespaceAndPath("zmor-vanilla", textureId.getPath());
-            } else {
-                textureId = zmor$resolveEffectiveTexture(textureId, perItemPack);
+                return Identifier.fromNamespaceAndPath("zmor-vanilla", textureId.getPath());
             }
-            return RenderTypes.armorCutoutNoCull(textureId);
+            return zmor$resolveEffectiveTexture(textureId, perItemPack);
         }
 
         // 3. MOBS & ARMOR STANDS RENDERING
@@ -122,12 +150,9 @@ public class EquipmentRendererMixin {
         }
 
         if (!useCustomForMobs) {
-            textureId = Identifier.fromNamespaceAndPath("zmor-vanilla", textureId.getPath());
-        } else {
-            textureId = zmor$resolveEffectiveTexture(textureId, perItemPack);
+            return Identifier.fromNamespaceAndPath("zmor-vanilla", textureId.getPath());
         }
-
-        return RenderTypes.armorCutoutNoCull(textureId);
+        return zmor$resolveEffectiveTexture(textureId, perItemPack);
     }
 
     @Unique

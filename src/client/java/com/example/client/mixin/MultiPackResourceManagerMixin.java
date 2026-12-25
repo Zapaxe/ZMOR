@@ -85,7 +85,8 @@ public class MultiPackResourceManagerMixin {
             }
 
             // 2. Try vanilla pack fallback
-            VanillaPackResources vanillaPack = Minecraft.getInstance().getVanillaPackResources();
+            VanillaPackResources vanilla = Minecraft.getInstance().getVanillaPackResources();
+            PackResources vanillaPack = vanilla != null ? vanilla.fullResources() : null;
             if (vanillaPack != null) {
                 IoSupplier<InputStream> supplier = vanillaPack.getResource(PackType.CLIENT_RESOURCES, originalId);
                 if (supplier != null) {
@@ -143,7 +144,8 @@ public class MultiPackResourceManagerMixin {
 
         String targetId = ModConfig.baseResourcePackId;
         if ("vanilla".equals(targetId) || targetId == null) {
-            return client.getVanillaPackResources();
+            VanillaPackResources vanilla = client.getVanillaPackResources();
+            return vanilla != null ? vanilla.fullResources() : null;
         }
 
         List<PackResources> openPacks = ((MultiPackResourceManagerAccessor) this).getPacks();
@@ -154,7 +156,8 @@ public class MultiPackResourceManagerMixin {
                 }
             }
         }
-        return client.getVanillaPackResources();
+        VanillaPackResources vanilla = client.getVanillaPackResources();
+        return vanilla != null ? vanilla.fullResources() : null;
     }
 
     @Unique
@@ -163,7 +166,8 @@ public class MultiPackResourceManagerMixin {
         if (client == null || sanitized == null) return null;
 
         if ("vanilla".equals(sanitized)) {
-            return client.getVanillaPackResources();
+            VanillaPackResources vanilla = client.getVanillaPackResources();
+            return vanilla != null ? vanilla.fullResources() : null;
         }
 
         List<PackResources> openPacks = ((MultiPackResourceManagerAccessor) this).getPacks();

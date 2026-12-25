@@ -147,11 +147,12 @@ public class LocalTextureExtractor {
         if (packId.equals("vanilla")) {
             VanillaPackResources vanilla = client.getVanillaPackResources();
             if (vanilla != null) {
-                byte[] bytes = tryReadPackResource(vanilla, texturePath);
+                PackResources vanillaResources = vanilla.fullResources();
+                byte[] bytes = tryReadPackResource(vanillaResources, texturePath);
                 if (bytes != null) return bytes;
                 String alt = toAlternateArmorPath(texturePath);
                 if (alt != null) {
-                    bytes = tryReadPackResource(vanilla, alt);
+                    bytes = tryReadPackResource(vanillaResources, alt);
                     if (bytes != null) return bytes;
                 }
             }
@@ -203,7 +204,8 @@ public class LocalTextureExtractor {
         if (client == null || targetId == null) return null;
 
         if ("vanilla".equals(targetId)) {
-            return client.getVanillaPackResources();
+            VanillaPackResources vanilla = client.getVanillaPackResources();
+            return vanilla != null ? vanilla.fullResources() : null;
         }
 
         // 1. Check open packs from MultiPackResourceManager
@@ -223,11 +225,11 @@ public class LocalTextureExtractor {
         if (client.getResourcePackRepository() != null) {
             Pack pack = client.getResourcePackRepository().getPack(targetId);
             if (pack != null) {
-                return pack.open();
+                return pack.open().findFirst().orElse(null);
             }
             for (Pack p : client.getResourcePackRepository().getAvailablePacks()) {
                 if (packMatches(p.getId(), targetId)) {
-                    return p.open();
+                    return p.open().findFirst().orElse(null);
                 }
             }
         }

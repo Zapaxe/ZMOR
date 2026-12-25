@@ -25,13 +25,13 @@ loom {
 }
 
 dependencies {
-	// Minecraft and Fabric Dependencies for 26.2
+	// Minecraft and Fabric Dependencies for 26.3
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Mod Menu for 26.2
-	implementation "maven.modrinth:modmenu:20.0.1"
+	// Mod Menu for 26.3
+	implementation "maven.modrinth:modmenu:21.0.2"
 }
 
 processResources {
