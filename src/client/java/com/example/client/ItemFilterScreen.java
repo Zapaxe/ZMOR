@@ -423,8 +423,10 @@ public class ItemFilterScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         int leftW = 276;
         int rightW = 224;

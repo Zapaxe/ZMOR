@@ -2,14 +2,19 @@ package com.example.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,29 +35,24 @@ public class RemoteTextureManager {
 
         try {
             ByteArrayInputStream bais = new ByteArrayInputStream(pngData);
-            NativeImage nativeImage = NativeImage.read(bais);
-            
-            // Security guard: Cap max texture dimensions to 512x512
-            if (nativeImage.getWidth() > 512 || nativeImage.getHeight() > 512) {
-                LOGGER.warn("[zmor] Rejected remote texture from {}: dimensions {}x{} exceed 512x512 limit",
-                        playerUuid, nativeImage.getWidth(), nativeImage.getHeight());
-                return null;
+            try (NativeImage nativeImage = NativeImage.read(bais)) {
+                // Security guard: Cap max texture dimensions to 512x512
+                if (nativeImage.getWidth() > 512 || nativeImage.getHeight() > 512) {
+                    LOGGER.warn("[zmor] Rejected remote texture from {}: dimensions {}x{} exceed 512x512 limit",
+                            playerUuid, nativeImage.getWidth(), nativeImage.getHeight());
+                    return null;
+                }
             }
-
-            DynamicTexture dynamicTexture = new DynamicTexture(() -> "zmor-remote-" + textureKey, nativeImage);
             
             // Create identifier e.g. zmor-remote:uuid/textureKey
             String sanitizeKey = textureKey.toLowerCase().replaceAll("[^a-z0-9_.-]", "_");
             String sanitizeUuid = playerUuid.toString().toLowerCase().replaceAll("[^a-z0-9_.-]", "_");
             Identifier identifier = Identifier.fromNamespaceAndPath("zmor-remote", sanitizeUuid + "/" + sanitizeKey);
 
-            // Register with Minecraft TextureManager & upload texture buffer to GPU on the render thread
+            // Register with Minecraft TextureManager; the provider decodes the PNG bytes when the texture is loaded
             Minecraft client = Minecraft.getInstance();
             if (client != null && client.getTextureManager() != null) {
-                client.execute(() -> {
-                    dynamicTexture.upload();
-                    client.getTextureManager().register(identifier, dynamicTexture);
-                });
+                client.execute(() -> client.getTextureManager().registerProvider(identifier, new PngTextureProvider(pngData)));
             }
 
             // Put main key
@@ -188,5 +188,42 @@ public class RemoteTextureManager {
     public static void clear() {
         REMOTE_TEXTURES.clear();
         REMOTE_HASHES.clear();
+    }
+
+    /**
+     * Decodes the stored PNG bytes each time 26.4's TextureProvider asks for texture contents,
+     * so the remote texture survives resource-pack reloads.
+     */
+    private static final class PngTextureProvider implements TextureProvider<TextureContents, TextureResources> {
+        private final byte[] pngData;
+
+        private PngTextureProvider(byte[] pngData) {
+            this.pngData = pngData;
+        }
+
+        @Override
+        public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) throws IOException {
+            return new TextureContents(NativeImage.read(new ByteArrayInputStream(pngData)), null);
+        }
+
+        @Override
+        public TextureContents missingState() {
+            return TextureContents.createMissing();
+        }
+
+        @Override
+        public TextureResources createTexture(TextureContents contents, Identifier identifier) {
+            return TextureProvider2d.INSTANCE.createTexture(contents, identifier);
+        }
+
+        @Override
+        public void dumpContents(Identifier identifier, Path outputDirectory, TextureResources texture) {
+            TextureProvider2d.INSTANCE.dumpContents(identifier, outputDirectory, texture);
+        }
+
+        @Override
+        public void releaseTexture(TextureResources texture) {
+            TextureProvider2d.INSTANCE.releaseTexture(texture);
+        }
     }
 }

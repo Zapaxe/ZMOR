@@ -9,8 +9,10 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -156,8 +158,8 @@ public class ItemModelResolverMixin {
     }
 
     private void remapToNamespace(ItemStackRenderState state, String targetNamespace) {
-        TextureAtlas atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager()
-                .getTexture(TextureAtlas.LOCATION_ITEMS);
+        TextureAtlas atlas = Minecraft.getInstance().getAtlasManager()
+                .getAtlasOrThrow(AtlasIds.ITEMS);
         if (atlas == null) return;
 
         ItemStackRenderStateAccessor accessor = (ItemStackRenderStateAccessor) state;
@@ -199,18 +201,6 @@ public class ItemModelResolverMixin {
         }
     }
 
-    private static float unpackU(long packed) {
-        return Float.intBitsToFloat((int) (packed >> 32));
-    }
-
-    private static float unpackV(long packed) {
-        return Float.intBitsToFloat((int) packed);
-    }
-
-    private static long packUV(float u, float v) {
-        return ((long) Float.floatToRawIntBits(u) << 32) | (Float.floatToRawIntBits(v) & 0xFFFFFFFFL);
-    }
-
     private BakedQuad remapQuad(BakedQuad quad, TextureAtlasSprite original, TextureAtlasSprite target) {
         float u0 = original.getU0();
         float v0 = original.getV0();
@@ -233,8 +223,8 @@ public class ItemModelResolverMixin {
         long[] newUVs = new long[4];
         for (int i = 0; i < 4; i++) {
             long packedUV = quad.packedUV(i);
-            float oldU = unpackU(packedUV);
-            float oldV = unpackV(packedUV);
+            float oldU = UVPair.unpackU(packedUV);
+            float oldV = UVPair.unpackV(packedUV);
 
             // Normalized position [0.0 .. 1.0] within the sprite bounds
             float normU = (oldU - u0) / origDu;
@@ -246,7 +236,7 @@ public class ItemModelResolverMixin {
 
             float newU = u0v + normU * targetDu;
             float newV = v0v + normV * targetDv;
-            newUVs[i] = packUV(newU, newV);
+            newUVs[i] = UVPair.pack(newU, newV);
         }
 
         BakedQuad.MaterialInfo oldInfo = quad.materialInfo();

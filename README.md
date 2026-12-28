@@ -6,7 +6,7 @@ Zap's Model Only Resources (ZMOR) is a client-side Fabric mod for Minecraft that
 ---
 
 ## Prerequisites
-- Java 25 (required for Minecraft 26.3 / Fabric Loader 0.20.1)
+- Java 25 (required for Minecraft 26.4 / Fabric Loader 0.20.1)
 - Fabric API
 - Mod Menu (For Configuration Of the Mod)
 ---
@@ -24,7 +24,8 @@ Zap's Model Only Resources (ZMOR) is a client-side Fabric mod for Minecraft that
 - 1.21.11
 - 26.1.x
 - 26.2
-- **26.3** (current — built with Fabric Loader 0.20.1, Fabric API 0.168.0+26.3, Loom 1.19.7, Gradle 9.8.1)
+- 26.3
+- **26.4.x** (current — supports Minecraft 26.4 and 26.4.1; built with Fabric Loader 0.20.1, Fabric API 0.169.4+26.4, Loom 1.19.7, Gradle 9.8.1)
 ---
 
 ## Configuration
